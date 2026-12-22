@@ -120,6 +120,7 @@ function BankOperationsPage({ user, onLogout, onNavigate, currentPage }) {
     libelle: "",
     reference: "",
     status: "",
+    transactionType: "",
   });
   // Context menu state for right-click actions
   const [contextMenu, setContextMenu] = useState({ visible: false, x: 0, y: 0, operation: null });
@@ -684,7 +685,7 @@ function BankOperationsPage({ user, onLogout, onNavigate, currentPage }) {
     const operationsWithBalance = getOperationsWithBalance();
 
     return operationsWithBalance.filter((operation) => {
-      const { startDate, endDate, libelle, reference, status } = advancedSearchFilters;
+      const { startDate, endDate, libelle, reference, status, transactionType } = advancedSearchFilters;
 
       // Filter by selected bank
       const matchesBank = !selectedBank || operation.bank === selectedBank;
@@ -739,13 +740,25 @@ function BankOperationsPage({ user, onLogout, onNavigate, currentPage }) {
           effectiveBankingStatus(operation) === statusFilter;
       }
 
+      // Advanced: transaction type filter
+      let matchesTransactionType = true;
+      const txTypeFilter = (transactionType || "").toString().trim().toLowerCase();
+      if (txTypeFilter) {
+        const opTxType = (operation.transaction_type || "")
+          .toString()
+          .trim()
+          .toLowerCase();
+        matchesTransactionType = opTxType === txTypeFilter;
+      }
+
       return (
         matchesBank &&
         matchesCompany &&
         matchesDate &&
         matchesLibelle &&
         matchesReference &&
-        matchesStatus
+        matchesStatus &&
+        matchesTransactionType
       );
     });
   };
@@ -2833,6 +2846,29 @@ function BankOperationsPage({ user, onLogout, onNavigate, currentPage }) {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Type d'opération
+                  </label>
+                  <select
+                    value={advancedSearchFilters.transactionType}
+                    onChange={(e) =>
+                      setAdvancedSearchFilters((prev) => ({
+                        ...prev,
+                        transactionType: e.target.value,
+                      }))
+                    }
+                    className="w-full border border-gray-300 rounded-md px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    <option value="">Tous</option>
+                    <option value="cheque">Chèque</option>
+                    <option value="virement">Virement</option>
+                    <option value="commission">Commission</option>
+                    <option value="tva">TVA</option>
+                    <option value="versement">Versement</option>
+                    <option value="other">Autre</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
                     Libellé
                   </label>
                   <ContextMenuInput
@@ -2881,6 +2917,7 @@ function BankOperationsPage({ user, onLogout, onNavigate, currentPage }) {
                       libelle: "",
                       reference: "",
                       status: "",
+                      transactionType: "",
                     })
                   }
                   className="px-4 py-2 bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200 transition-colors text-sm"
