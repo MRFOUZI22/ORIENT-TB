@@ -1,0 +1,117 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Activation Required</title>
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; background: #0b1020; color: #e6e8f0; margin: 0; }
+    .wrap { max-width: 720px; margin: 8vh auto; background: #121936; border: 1px solid #2a3568; border-radius: 12px; padding: 24px 28px; }
+    h1 { margin: 0 0 8px; font-size: 22px; }
+    .muted { color: #aab0c6; font-size: 13px; }
+    .card { background: #0f1630; border: 1px solid #2a3568; border-radius: 8px; padding: 16px; margin: 16px 0; }
+    code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .grow { flex: 1 1 auto; }
+    input[type=text] { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #2a3568; background: #0b1020; color: #e6e8f0; }
+    button { background: #3b82f6; color: white; border: none; padding: 10px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+    .danger { background: #ef4444; }
+    .success { color: #10b981; }
+    .error { color: #ef4444; }
+    .kvs { display:grid; grid-template-columns: 140px 1fr; gap: 6px 12px; font-size: 13px; }
+    .sep { height: 1px; background: #232b56; margin: 16px 0; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Activation Required</h1>
+    <div class="muted">The application needs an activation code from the administrator. A 1-day trial is included.</div>
+
+    <div class="card">
+      <div class="kvs">
+        <div>Device ID</div> <div id="deviceId" class="mono">...</div>
+        <div>First Launch</div> <div id="firstLaunch">...</div>
+        <div>First IP</div> <div id="firstIp">...</div>
+        <div>Current IP</div> <div id="lastIp">...</div>
+        <div>Status</div> <div id="status">...</div>
+      </div>
+      <div class="sep"></div>
+      <div class="muted">Send the Device ID to the admin to receive an activation code.</div>
+    </div>
+
+    <div id="copyBlock" class="card" style="display:none">
+      <b>Copy Detected</b>
+      <div class="muted">This installation appears to have been copied to a different device. For security, the app is locked. Contact the administrator.</div>
+    </div>
+
+    <div id="activationForm" class="card">
+      <div style="margin-bottom:8px">Enter Activation Code</div>
+      <div class="row">
+        <input class="grow" id="code" type="text" placeholder="Paste activation code here" />
+        <button id="activateBtn">Activate</button>
+      </div>
+      <div id="msg" style="margin-top:10px" class="muted"></div>
+    </div>
+
+    <div class="row" style="justify-content:flex-end">
+      <button id="exitBtn" class="danger">Exit</button>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    async function refresh() {
+      const res = await window.api.getLicenseStatus();
+      const ok = res && res.success !== false;
+      const data = ok ? (res.data || res) : null;
+      if (!data) return;
+      $('deviceId').textContent = data.deviceId;
+      $('firstLaunch').textContent = new Date(data.firstLaunchAt).toLocaleString();
+      $('firstIp').textContent = data.firstLaunchIp;
+      $('lastIp').textContent = data.lastIp;
+
+      let status = [];
+      if (data.activated) status.push('Activated');
+      if (data.trialOk) status.push('Trial active');
+      if (!data.activated && !data.trialOk) status.push('Locked');
+      $('status').textContent = status.join(' • ');
+
+      const copy = !!data.deviceMismatch;
+      $('copyBlock').style.display = copy ? '' : 'none';
+      $('activationForm').style.display = copy ? 'none' : '';
+    }
+
+    $('activateBtn').addEventListener('click', async () => {
+      $('activateBtn').disabled = true;
+      $('msg').textContent = '';
+      try {
+        const code = $('code').value.trim();
+        if (!code) { $('msg').textContent = 'Please paste the activation code.'; return; }
+        const res = await window.api.activateApp(code);
+        if (res && res.success) {
+          $('msg').textContent = 'Activation successful. Please restart the app.';
+          $('msg').className = 'success';
+        } else {
+          $('msg').textContent = 'Activation failed: ' + (res && res.error || 'Unknown error');
+          $('msg').className = 'error';
+        }
+      } catch (e) {
+        $('msg').textContent = 'Activation error: ' + (e.message || e);
+        $('msg').className = 'error';
+      } finally {
+        $('activateBtn').disabled = false;
+        await refresh();
+      }
+    });
+
+    $('exitBtn').addEventListener('click', () => {
+      window.close();
+    });
+
+    refresh();
+  </script>
+</body>
+</html>
