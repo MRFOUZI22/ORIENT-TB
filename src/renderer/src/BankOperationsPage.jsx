@@ -2777,8 +2777,14 @@ function BankOperationsPage({ user, onLogout, onNavigate, currentPage }) {
 
         {/* Advanced Search Modal */}
         {showAdvancedSearchModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+          <div
+            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+            onClick={() => setShowAdvancedSearchModal(false)}
+          >
+            <div
+              className="bg-white rounded-lg p-6 max-w-md w-full mx-4"
+              onClick={(e) => e.stopPropagation()}
+            >
               <h3 className="text-lg font-semibold text-gray-900 mb-4">
                 Recherche avancée
               </h3>
@@ -2923,12 +2929,6 @@ function BankOperationsPage({ user, onLogout, onNavigate, currentPage }) {
                   className="px-4 py-2 bg-gray-100 text-gray-800 rounded-lg hover:bg-gray-200 transition-colors text-sm"
                 >
                   Effacer
-                </button>
-                <button
-                  onClick={() => setShowAdvancedSearchModal(false)}
-                  className="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors text-sm"
-                >
-                  Fermer
                 </button>
                 <button
                   onClick={() => setShowAdvancedSearchModal(false)}
